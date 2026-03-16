@@ -1,0 +1,43 @@
+name: Oz PR Review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+jobs:
+  review_pr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Checkout PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr checkout ${{ github.event.pull_request.number }}
+          git fetch origin ${{ github.event.pull_request.base.ref }}
+          git diff ${{ github.event.pull_request.base.sha }}...HEAD > pr_diff.txt
+
+      - name: Run Oz Agent Review
+        uses: warpdotdev/oz-agent-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          prompt: |
+            You are an expert code reviewer. Review the PR diff in `pr_diff.txt`.
+
+            Context:
+            - This is a SvelteKit + better-auth + SQLite Todo app
+            - PR #${{ github.event.pull_request.number }}: "${{ github.event.pull_request.title }}"
+
+            Instructions:
+            1. Read `pr_diff.txt` to understand the changes.
+            2. Look for bugs, security issues, error handling gaps, and style problems.
+            3. Use `gh pr comment ${{ github.event.pull_request.number }}` to post a summary review.
+            4. Keep feedback actionable and concise.
+          warp_api_key: ${{ secrets.WARP_API_KEY }}

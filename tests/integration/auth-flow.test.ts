@@ -4,7 +4,8 @@ import { getMigrations } from 'better-auth/db/migration';
 import Database from 'better-sqlite3';
 
 let db: Database.Database;
-let auth: ReturnType<typeof betterAuth>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let auth: any;
 
 beforeEach(async () => {
 	db = new Database(':memory:');
